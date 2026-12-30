@@ -1,0 +1,26 @@
+name: build Dead Saints
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: JieLi compiler (the manufacturer's server)
+        run: |
+          mkdir -p ~/.jieli
+          curl -fL --retry 3 https://pkgman.jieliapp.com/s/linux-toolchain | tar -xJ -C ~/.jieli
+          ln -sfn "$(ls -d ~/.jieli/jieli-linux-toolchains-* | sort | tail -1)" ~/.jieli/toolchain
+      - name: JieLi AC79 SDK
+        run: git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK
+      - name: Build
+        run: python3 tools/fm1/build.py --release 1.0.1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dead-saints-firmware
+          path: build/fm1/dead-saints-1.0.1.fwsc
+          if-no-files-found: error
