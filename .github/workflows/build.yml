@@ -7,8 +7,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip the source
-        run: unzip -q dead-saints-github.zip
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -19,11 +17,20 @@ jobs:
           ln -sfn "$(ls -d ~/.jieli/jieli-linux-toolchains-* | sort | tail -1)" ~/.jieli/toolchain
       - name: JieLi AC79 SDK
         run: git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK
-      - name: Build
-        working-directory: dead-saints
-        run: python3 tools/fm1/build.py --release 1.0.1
+      - name: Build the crashed version and two test versions
+        run: |
+          mkdir out
+          build() {   # folder, second core, version, extra option
+            unzip -qo dead-saints-github.zip -d "src-$1"
+            (cd "src-$1/dead-saints" && DUAL=$2 python3 tools/fm1/build.py --release $3 $4)
+            mkdir "out/$1"
+            cp "src-$1/dead-saints/build/fm1/"*.fwsc "src-$1/dead-saints/build/fm1/"demake.{elf,sym,dis} "out/$1/"
+          }
+          build crashed-1.0.1 1 1.0.1
+          build A-one-core-1.0.2 0 1.0.2 --diag
+          build B-two-cores-1.0.3 1 1.0.3 --diag
       - uses: actions/upload-artifact@v4
         with:
-          name: dead-saints-firmware
-          path: dead-saints/build/fm1/dead-saints-1.0.1.fwsc
+          name: dead-saints-diagnostics
+          path: out
           if-no-files-found: error
